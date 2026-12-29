@@ -122,6 +122,7 @@ export default function StatsPage({ chat, stats, media, onCompute }: Props) {
           media={media}
           chosenColors={chat.colors}
           hideQuotes={exportView !== null && !exportView.quotes}
+          exporting={exportView !== null}
         />
       </Box>
       <ExportDialog

@@ -87,9 +87,17 @@ type Props = {
   media?: MediaState;
   chosenColors?: Record<string, string>;
   hideQuotes?: boolean;
+  exporting?: boolean;
 };
 
-export default function StatsView({ stats, timeZone, media, chosenColors, hideQuotes }: Props) {
+export default function StatsView({
+  stats,
+  timeZone,
+  media,
+  chosenColors,
+  hideQuotes,
+  exporting,
+}: Props) {
   const t = useMessages(messages);
   const s = t.stats;
   const theme = useChartTheme();
@@ -428,7 +436,12 @@ export default function StatsView({ stats, timeZone, media, chosenColors, hideQu
             />
           </Tiles>
           <Subheading>{s.perDay}</Subheading>
-          <CalendarHeatmap days={activity.days} selected={selectedDay} onSelect={setSelectedDay} />
+          <CalendarHeatmap
+            days={activity.days}
+            selected={selectedDay}
+            onSelect={setSelectedDay}
+            fit={exporting}
+          />
           {day && (
             <Typography variant="body2">
               {day.day}:{' '}

@@ -6,6 +6,7 @@ import { useChartTheme } from './Chart';
 
 const DAY_MS = 86_400_000;
 const GAP = 3;
+const FIT_GAP = 2;
 const LABELLED_WEEKDAYS = [0, 2, 4];
 
 const toDay = (ts: number) => new Date(ts).toISOString().slice(0, 10);
@@ -33,9 +34,10 @@ type Props = {
   days: DayCount[];
   selected: string | null;
   onSelect: (day: string) => void;
+  fit?: boolean;
 };
 
-export default function CalendarHeatmap({ days, selected, onSelect }: Props) {
+export default function CalendarHeatmap({ days, selected, onSelect, fit = false }: Props) {
   const t = useMessages(messages);
   const locale = useLocale();
   const { levels } = useChartTheme();
@@ -44,11 +46,24 @@ export default function CalendarHeatmap({ days, selected, onSelect }: Props) {
   const years = [...new Set(days.map(({ day }) => day.slice(0, 4)))];
   const month = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
   const mondayFirst = [...t.weekdays.slice(1), t.weekdays[0]];
+  const blocks = years.flatMap((year) => {
+    const active = days.filter(({ day }) => day.startsWith(year)).map(({ day }) => day);
+    const parts = fit
+      ? [
+          active.filter((day) => day.slice(5, 7) <= '06'),
+          active.filter((day) => day.slice(5, 7) > '06'),
+        ].filter((part) => part.length > 0)
+      : [active];
+    return parts.map((part, index) => ({
+      key: `${year}-${index}`,
+      label: index === 0 ? year : null,
+      active: part,
+    }));
+  });
 
   return (
     <Stack spacing={2}>
-      {years.map((year) => {
-        const active = days.filter(({ day }) => day.startsWith(year)).map(({ day }) => day);
+      {blocks.map(({ key, label, active }) => {
         const { start, end, gridStart, weeks } = yearSpan(active);
         const size = cellSize(weeks);
         const cells = Array.from({ length: weeks * 7 }, (_, index) => gridStart + index * DAY_MS);
@@ -57,19 +72,21 @@ export default function CalendarHeatmap({ days, selected, onSelect }: Props) {
         );
 
         return (
-          <Box key={year} sx={{ overflowX: 'auto', pb: 0.5 }}>
-            {years.length > 1 && (
+          <Box key={key} sx={{ overflowX: fit ? 'visible' : 'auto', pb: 0.5 }}>
+            {years.length > 1 && label && (
               <Typography variant="body2" color="text.secondary" gutterBottom>
-                {year}
+                {label}
               </Typography>
             )}
             <Box
               sx={{
-                display: 'inline-grid',
-                gap: `${GAP}px`,
+                display: fit ? 'grid' : 'inline-grid',
+                gap: `${fit ? FIT_GAP : GAP}px`,
                 alignItems: 'center',
-                gridTemplateColumns: `auto repeat(${weeks}, ${size}px)`,
-                gridTemplateRows: `auto repeat(7, ${size}px)`,
+                gridTemplateColumns: fit
+                  ? `auto repeat(${weeks}, minmax(0, 1fr))`
+                  : `auto repeat(${weeks}, ${size}px)`,
+                gridTemplateRows: fit ? 'auto' : `auto repeat(7, ${size}px)`,
               }}
             >
               {months.map((ts) => (
@@ -113,8 +130,9 @@ export default function CalendarHeatmap({ days, selected, onSelect }: Props) {
                     sx={{
                       gridColumn: Math.floor(index / 7) + 2,
                       gridRow: (index % 7) + 2,
-                      width: size,
-                      height: size,
+                      width: fit ? '100%' : size,
+                      height: fit ? 'auto' : size,
+                      aspectRatio: '1',
                       p: 0,
                       border: 0,
                       borderRadius: '4px',
