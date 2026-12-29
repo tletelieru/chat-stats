@@ -4,7 +4,7 @@ import { generateChat } from '~/fixtures/generate';
 import { buildColumns } from '~/lib/stats/columns';
 import { computeStats } from '~/lib/stats/engine';
 import type { LoadedChat } from '~/components/useChatSession';
-import { dayLevel, yearSpan } from './CalendarHeatmap';
+import CalendarHeatmap, { dayLevel, yearSpan } from './CalendarHeatmap';
 import { duration, sortByMax } from './format';
 import { dominantCell, hourHeatmap, mixColors } from './charts';
 import MediaRanking from './MediaRanking';
@@ -101,6 +101,20 @@ describe('person colors', () => {
     fireEvent.click(dot());
     fireEvent.change(await screen.findByLabelText('Custom'), { target: { value: '#ff00aa' } });
     expect(dot()).toHaveAttribute('data-color', '#ff00aa');
+  });
+});
+
+describe('calendar heatmap', () => {
+  const days = ['2025-01-06', '2025-08-04'].map((day) => ({ day, total: 3, perPerson: [3] }));
+
+  it('splits each year in halves when it has to fit the export width', () => {
+    const { unmount } = render(<CalendarHeatmap days={days} selected={null} onSelect={vi.fn()} />);
+    expect(screen.getAllByText('Mon')).toHaveLength(1);
+    unmount();
+    render(<CalendarHeatmap days={days} selected={null} onSelect={vi.fn()} fit />);
+    expect(screen.getAllByText('Mon')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: '2025-01-06: 3' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '2025-08-04: 3' })).toBeInTheDocument();
   });
 });
 
